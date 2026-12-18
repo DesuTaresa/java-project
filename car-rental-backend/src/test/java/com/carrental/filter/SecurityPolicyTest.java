@@ -36,6 +36,8 @@ class SecurityPolicyTest {
     void allowedRolesShouldEnforceLeastPrivilegeAndFailClosed() {
         assertEquals(Set.of(RoleName.ADMIN), SecurityPolicy.allowedRoles("GET", "/api/admin/dashboard/stats"));
         assertEquals(Set.of(RoleName.ADMIN), SecurityPolicy.allowedRoles("POST", "/api/vehicles"));
+        assertEquals(Set.of(RoleName.ADMIN), SecurityPolicy.allowedRoles("POST", "/api/vehicles/5/images"));
+        assertEquals(Set.of(RoleName.ADMIN), SecurityPolicy.allowedRoles("DELETE", "/api/vehicles/5/images/9"));
         assertEquals(Set.of(RoleName.STAFF, RoleName.ADMIN), SecurityPolicy.allowedRoles("PATCH", "/api/vehicles/5/status"));
         assertEquals(Set.of(RoleName.CUSTOMER), SecurityPolicy.allowedRoles("POST", "/api/reservations"));
         assertEquals(Set.of(RoleName.STAFF, RoleName.ADMIN), SecurityPolicy.allowedRoles("PATCH", "/api/reservations/9/approve"));

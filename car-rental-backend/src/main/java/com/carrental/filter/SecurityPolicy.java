@@ -14,6 +14,8 @@ public final class SecurityPolicy {
 
     private static final Pattern VEHICLE_ID_PATH = Pattern.compile("^/api/vehicles/\\d+$");
     private static final Pattern VEHICLE_STATUS_PATH = Pattern.compile("^/api/vehicles/\\d+/status$");
+    private static final Pattern VEHICLE_IMAGES_PATH = Pattern.compile("^/api/vehicles/\\d+/images$");
+    private static final Pattern VEHICLE_IMAGE_ID_PATH = Pattern.compile("^/api/vehicles/\\d+/images/\\d+$");
     private static final Pattern CATEGORY_ID_PATH = Pattern.compile("^/api/categories/\\d+$");
     private static final Pattern RESERVATION_ID_PATH = Pattern.compile("^/api/reservations/\\d+$");
     private static final Pattern RESERVATION_APPROVE_REJECT_PATH =
@@ -104,7 +106,10 @@ public final class SecurityPolicy {
         if (VEHICLE_STATUS_PATH.matcher(path).matches() && "PATCH".equals(m)) {
             return STAFF_AND_ADMIN;
         }
-        if (path.startsWith("/api/vehicles/") && path.endsWith("/images") && ("POST".equals(m) || "DELETE".equals(m))) {
+        if (VEHICLE_IMAGES_PATH.matcher(path).matches() && "POST".equals(m)) {
+            return ADMIN_ONLY;
+        }
+        if (VEHICLE_IMAGE_ID_PATH.matcher(path).matches() && "DELETE".equals(m)) {
             return ADMIN_ONLY;
         }
 
