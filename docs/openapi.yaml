@@ -1,0 +1,620 @@
+openapi: 3.0.3
+info:
+  title: Car Rental Management System API
+  version: 1.0.0
+  description: >
+    RESTful API built with Java 21, Jakarta Servlet 6.0, raw JDBC (PreparedStatement),
+    HikariCP, and MySQL 8.4 running on Apache Tomcat 10.1.
+    Authentication uses HttpSession with an HttpOnly JSESSIONID cookie.
+    Optional Module Phase 8 (Payments) is intentionally excluded from this release;
+    completed rental revenue is calculated from rental_records.final_total_cost.
+servers:
+  - url: http://localhost:8080/car-rental/api
+    description: Local Apache Tomcat 10.1 server
+tags:
+  - name: System
+  - name: Auth
+  - name: Users & Customers
+  - name: Staff
+  - name: Categories
+  - name: Vehicles
+  - name: Reservations
+  - name: Rentals & Maintenance
+  - name: Admin Dashboard
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+  schemas:
+    FieldErrorDetail:
+      type: object
+      properties:
+        field: { type: string }
+        message: { type: string }
+    ApiError:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        error: { type: string, example: VALIDATION_ERROR }
+        message: { type: string, example: Validation failed }
+        details:
+          type: array
+          items: { $ref: '#/components/schemas/FieldErrorDetail' }
+    RegisterRequest:
+      type: object
+      required: [fullName, email, password, phone, driverLicenseNumber, licenseExpiryDate, address]
+      properties:
+        fullName: { type: string, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 150 }
+        password: { type: string, minLength: 8, maxLength: 72 }
+        phone: { type: string, maxLength: 25 }
+        driverLicenseNumber: { type: string, maxLength: 50 }
+        licenseExpiryDate: { type: string, format: date }
+        address: { type: string, maxLength: 255 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    UpdateProfileRequest:
+      type: object
+      required: [fullName, phone]
+      properties:
+        fullName: { type: string, maxLength: 120 }
+        phone: { type: string, maxLength: 25 }
+        driverLicenseNumber: { type: string, maxLength: 50 }
+        licenseExpiryDate: { type: string, format: date }
+        address: { type: string, maxLength: 255 }
+    UpdateUserStatusRequest:
+      type: object
+      required: [active]
+      properties:
+        active: { type: boolean }
+    CreateStaffRequest:
+      type: object
+      required: [fullName, email, password, phone, employeeCode, branchLocation]
+      properties:
+        fullName: { type: string, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 150 }
+        password: { type: string, minLength: 8, maxLength: 72 }
+        phone: { type: string, maxLength: 25 }
+        employeeCode: { type: string, maxLength: 30 }
+        branchLocation: { type: string, maxLength: 100 }
+        hireDate: { type: string, format: date }
+    CategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 60 }
+        description: { type: string, maxLength: 255 }
+    VehicleRequest:
+      type: object
+      required: [categoryId, make, model, year, licensePlate, vin, transmission, fuelType, seatingCapacity, dailyRate, currentMileage]
+      properties:
+        categoryId: { type: integer, format: int64 }
+        make: { type: string, maxLength: 60 }
+        model: { type: string, maxLength: 60 }
+        year: { type: integer, minimum: 1980 }
+        licensePlate: { type: string, maxLength: 25 }
+        vin: { type: string, maxLength: 30 }
+        transmission: { type: string, enum: [AUTOMATIC, MANUAL] }
+        fuelType: { type: string, enum: [PETROL, DIESEL, HYBRID, ELECTRIC] }
+        seatingCapacity: { type: integer, minimum: 1, maximum: 20 }
+        dailyRate: { type: number, minimum: 0.01 }
+        currentMileage: { type: integer, minimum: 0 }
+    VehicleStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [AVAILABLE, MAINTENANCE, RETIRED] }
+    VehicleImageRequest:
+      type: object
+      required: [imageUrl, isPrimary]
+      properties:
+        imageUrl: { type: string, format: uri, maxLength: 500 }
+        isPrimary: { type: boolean }
+    CreateReservationRequest:
+      type: object
+      required: [vehicleId, pickupDate, returnDate]
+      properties:
+        vehicleId: { type: integer, format: int64 }
+        pickupDate: { type: string, format: date }
+        returnDate: { type: string, format: date }
+        notes: { type: string, maxLength: 500 }
+    RejectReservationRequest:
+      type: object
+      required: [rejectionReason]
+      properties:
+        rejectionReason: { type: string, maxLength: 255 }
+    PickupRequest:
+      type: object
+      required: [reservationId, pickupMileage, pickupConditionNotes]
+      properties:
+        reservationId: { type: integer, format: int64 }
+        pickupMileage: { type: integer, minimum: 0 }
+        pickupConditionNotes: { type: string, maxLength: 500 }
+    ReturnRequest:
+      type: object
+      required: [returnMileage, returnConditionNotes]
+      properties:
+        returnMileage: { type: integer, minimum: 0 }
+        returnConditionNotes: { type: string, maxLength: 500 }
+        damageFee: { type: number, minimum: 0, default: 0 }
+        actualReturnTime: { type: string, format: date-time }
+        markMaintenance: { type: boolean, default: false }
+    MaintenanceRequest:
+      type: object
+      required: [vehicleId, description, startDate]
+      properties:
+        vehicleId: { type: integer, format: int64 }
+        description: { type: string, maxLength: 500 }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        cost: { type: number, minimum: 0, default: 0 }
+  responses:
+    BadRequest:
+      description: Validation error or malformed JSON
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Unauthorized:
+      description: Missing or invalid session / credentials
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Forbidden:
+      description: Authenticated user lacks required role or ownership
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFound:
+      description: Requested resource does not exist
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Conflict:
+      description: Duplicate record, invalid state transition, or overlapping dates
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Verify Tomcat container and MySQL connectivity
+      responses:
+        '200': { description: Backend and database are UP }
+        '503': { description: Backend running, database unreachable }
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new CUSTOMER account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201': { description: Customer registered }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate user and issue HttpOnly JSESSIONID cookie
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { description: Login successful }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Invalidate active session and expire cookie
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current authenticated user profile
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: Authenticated user returned }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /users/profile:
+    get:
+      tags: [Users & Customers]
+      summary: View own profile
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: Profile retrieved }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Users & Customers]
+      summary: Update own profile details
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateProfileRequest' }
+      responses:
+        '200': { description: Profile updated }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/customers:
+    get:
+      tags: [Users & Customers]
+      summary: List all customer accounts (ADMIN)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: Customers retrieved }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/users/{id}/status:
+    patch:
+      tags: [Users & Customers]
+      summary: Activate or deactivate user account (ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateUserStatusRequest' }
+      responses:
+        '200': { description: Status updated }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/staff:
+    get:
+      tags: [Staff]
+      summary: List all rental staff accounts (ADMIN)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: Staff list retrieved }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Staff]
+      summary: Create a new rental staff account (ADMIN)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateStaffRequest' }
+      responses:
+        '201': { description: Staff created }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /categories:
+    get:
+      tags: [Categories]
+      summary: List all vehicle categories (Public)
+      responses:
+        '200': { description: Categories retrieved }
+    post:
+      tags: [Categories]
+      summary: Create vehicle category (ADMIN)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryRequest' }
+      responses:
+        '201': { description: Category created }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /categories/{id}:
+    put:
+      tags: [Categories]
+      summary: Update vehicle category (ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryRequest' }
+      responses:
+        '200': { description: Category updated }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Categories]
+      summary: Delete vehicle category if unused (ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Category deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /vehicles:
+    get:
+      tags: [Vehicles]
+      summary: Browse, search, and filter vehicles (Public)
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: categoryId, schema: { type: integer, format: int64 } }
+        - { in: query, name: transmission, schema: { type: string, enum: [AUTOMATIC, MANUAL] } }
+        - { in: query, name: fuelType, schema: { type: string, enum: [PETROL, DIESEL, HYBRID, ELECTRIC] } }
+        - { in: query, name: minSeats, schema: { type: integer } }
+        - { in: query, name: minRate, schema: { type: number } }
+        - { in: query, name: maxRate, schema: { type: number } }
+        - { in: query, name: status, schema: { type: string, enum: [AVAILABLE, MAINTENANCE, RETIRED, ALL] } }
+        - { in: query, name: pickupDate, schema: { type: string, format: date } }
+        - { in: query, name: returnDate, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Vehicles retrieved }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [Vehicles]
+      summary: Add vehicle to fleet (ADMIN)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleRequest' }
+      responses:
+        '201': { description: Vehicle created }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /vehicles/{id}:
+    get:
+      tags: [Vehicles]
+      summary: Get single vehicle details with images (Public)
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Vehicle retrieved }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Vehicles]
+      summary: Update vehicle details (ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleRequest' }
+      responses:
+        '200': { description: Vehicle updated }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Vehicles]
+      summary: Delete vehicle or soft-retire if booking history exists (ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Vehicle deleted or retired }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /vehicles/{id}/status:
+    patch:
+      tags: [Vehicles]
+      summary: Update vehicle status (ADMIN/STAFF; RETIRED requires ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleStatusRequest' }
+      responses:
+        '200': { description: Status updated }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /vehicles/{id}/images:
+    post:
+      tags: [Vehicles]
+      summary: Add vehicle image URL (ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VehicleImageRequest' }
+      responses:
+        '201': { description: Image added }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /vehicles/{id}/images/{imageId}:
+    delete:
+      tags: [Vehicles]
+      summary: Delete vehicle image (ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+        - { in: path, name: imageId, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Image deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reservations/check-availability:
+    get:
+      tags: [Reservations]
+      summary: Check vehicle availability and calculate estimated cost (Public)
+      parameters:
+        - { in: query, name: vehicleId, required: true, schema: { type: integer, format: int64 } }
+        - { in: query, name: pickupDate, required: true, schema: { type: string, format: date } }
+        - { in: query, name: returnDate, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Availability checked }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reservations:
+    get:
+      tags: [Reservations]
+      summary: List all reservations (STAFF/ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: query, name: status, schema: { type: string, enum: [PENDING, APPROVED, REJECTED, CANCELLED, ACTIVE, COMPLETED] } }
+        - { in: query, name: fromDate, schema: { type: string, format: date } }
+        - { in: query, name: toDate, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Reservations retrieved }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Reservations]
+      summary: Submit a reservation request with row locking (CUSTOMER)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateReservationRequest' }
+      responses:
+        '201': { description: Reservation submitted }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /reservations/my:
+    get:
+      tags: [Reservations]
+      summary: View own reservation history (CUSTOMER)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: Customer reservations retrieved }
+  /reservations/{id}:
+    get:
+      tags: [Reservations]
+      summary: View single reservation (Owner, STAFF, or ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Reservation retrieved }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /reservations/{id}/approve:
+    patch:
+      tags: [Reservations]
+      summary: Approve PENDING reservation (STAFF/ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Reservation approved }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /reservations/{id}/reject:
+    patch:
+      tags: [Reservations]
+      summary: Reject PENDING reservation with reason (STAFF/ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectReservationRequest' }
+      responses:
+        '200': { description: Reservation rejected }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /reservations/{id}/cancel:
+    patch:
+      tags: [Reservations]
+      summary: Cancel eligible own PENDING or APPROVED reservation (CUSTOMER)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Reservation cancelled }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /rentals/pickup:
+    post:
+      tags: [Rentals & Maintenance]
+      summary: Record physical vehicle pickup (STAFF profile required)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PickupRequest' }
+      responses:
+        '201': { description: Pickup recorded, rental ACTIVE }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /rentals/{id}/return:
+    post:
+      tags: [Rentals & Maintenance]
+      summary: Record vehicle return, late/damage fees, and status sync (STAFF/ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReturnRequest' }
+      responses:
+        '200': { description: Return recorded, rental COMPLETED }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /rentals:
+    get:
+      tags: [Rentals & Maintenance]
+      summary: List all rental records (STAFF/ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: query, name: status, schema: { type: string, enum: [ACTIVE, COMPLETED, OVERDUE] } }
+      responses:
+        '200': { description: Rental records retrieved }
+  /rentals/my:
+    get:
+      tags: [Rentals & Maintenance]
+      summary: View own rental history (CUSTOMER)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: Customer rental history retrieved }
+  /rentals/maintenance:
+    get:
+      tags: [Rentals & Maintenance]
+      summary: List vehicle maintenance logs (STAFF/ADMIN)
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { in: query, name: vehicleId, schema: { type: integer, format: int64 } }
+        - { in: query, name: status, schema: { type: string, enum: [REPORTED, IN_PROGRESS, COMPLETED] } }
+      responses:
+        '200': { description: Maintenance logs retrieved }
+    post:
+      tags: [Rentals & Maintenance]
+      summary: Report vehicle damage/maintenance issue (STAFF profile required)
+      security: [{ sessionCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MaintenanceRequest' }
+      responses:
+        '201': { description: Maintenance reported }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/dashboard/stats:
+    get:
+      tags: [Admin Dashboard]
+      summary: Retrieve fleet, reservation, rental, and revenue KPIs (ADMIN)
+      security: [{ sessionCookie: [] }]
+      responses:
+        '200': { description: Dashboard KPIs retrieved }
+        '403': { $ref: '#/components/responses/Forbidden' }

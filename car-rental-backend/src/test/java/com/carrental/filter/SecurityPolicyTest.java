@@ -43,6 +43,12 @@ class SecurityPolicyTest {
         assertEquals(Set.of(RoleName.STAFF, RoleName.ADMIN), SecurityPolicy.allowedRoles("PATCH", "/api/reservations/9/approve"));
         assertEquals(Set.of(RoleName.CUSTOMER), SecurityPolicy.allowedRoles("PATCH", "/api/reservations/9/cancel"));
         assertEquals(Set.of(RoleName.STAFF, RoleName.ADMIN), SecurityPolicy.allowedRoles("POST", "/api/rentals/pickup"));
+        assertEquals(Set.of(RoleName.STAFF, RoleName.ADMIN), SecurityPolicy.allowedRoles("POST", "/api/rentals/maintenance"));
+        assertEquals(Set.of(RoleName.CUSTOMER), SecurityPolicy.allowedRoles("GET", "/api/rentals/my"));
+        assertEquals(Set.of(RoleName.ADMIN), SecurityPolicy.allowedRoles("GET", "/api/admin/customers"));
+        assertEquals(Set.of(RoleName.ADMIN), SecurityPolicy.allowedRoles("PATCH", "/api/admin/users/3/status"));
+        assertEquals(Set.of(RoleName.ADMIN), SecurityPolicy.allowedRoles("POST", "/api/admin/staff"));
+        assertEquals(Set.of(RoleName.ADMIN, RoleName.STAFF, RoleName.CUSTOMER), SecurityPolicy.allowedRoles("PUT", "/api/users/profile"));
         assertTrue(SecurityPolicy.allowedRoles("GET", "/api/unknown/route").isEmpty());
     }
 }
