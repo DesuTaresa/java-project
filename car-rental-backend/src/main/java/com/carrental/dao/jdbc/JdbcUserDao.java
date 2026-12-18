@@ -36,6 +36,18 @@ public class JdbcUserDao implements UserDao {
             VALUES (?, ?, ?, ?, ?, ?)
             """;
 
+    private static final String UPDATE_PROFILE_SQL = """
+            UPDATE users
+            SET full_name = ?, phone = ?
+            WHERE id = ?
+            """;
+
+    private static final String UPDATE_ACTIVE_SQL = """
+            UPDATE users
+            SET is_active = ?
+            WHERE id = ?
+            """;
+
     @Override
     public Optional<User> findByEmail(String email) {
         try (Connection conn = DatabaseConfig.getConnection();
@@ -83,6 +95,29 @@ public class JdbcUserDao implements UserDao {
                 user.setId(id);
                 return id;
             }
+        }
+    }
+
+    @Override
+    public void updateProfile(Connection conn, long userId, String fullName, String phone) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement(UPDATE_PROFILE_SQL)) {
+            stmt.setString(1, fullName);
+            stmt.setString(2, phone);
+            stmt.setLong(3, userId);
+            stmt.executeUpdate();
+        }
+    }
+
+    @Override
+    public boolean updateActiveStatus(long userId, boolean active) {
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(UPDATE_ACTIVE_SQL)) {
+
+            stmt.setBoolean(1, active);
+            stmt.setLong(2, userId);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to update user active status", e);
         }
     }
 

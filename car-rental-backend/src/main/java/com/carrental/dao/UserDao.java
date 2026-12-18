@@ -19,4 +19,8 @@ public interface UserDao {
      * Inserts a new user within a caller-managed transaction and returns the generated ID.
      */
     long create(Connection conn, User user) throws SQLException;
+
+    void updateProfile(Connection conn, long userId, String fullName, String phone) throws SQLException;
+
+    boolean updateActiveStatus(long userId, boolean active);
 }
