@@ -1,0 +1,23 @@
+# Maven & Java
+target/
+*.war
+*.jar
+*.class
+*.log
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.DS_Store
+
+# Environment & Secrets
+.env
+*.env.local
+
+# Node / Frontend (Part II)
+node_modules/
+dist/
