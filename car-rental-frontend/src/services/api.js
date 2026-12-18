@@ -3,6 +3,12 @@ import axios from 'axios';
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/car-rental/api';
 
+let onUnauthorized = null;
+
+export function registerUnauthorizedHandler(handler) {
+  onUnauthorized = handler;
+}
+
 /**
  * Shared Axios instance configured to send HttpOnly JSESSIONID cookies
  * to the Apache Tomcat 10.1 Servlet backend.
@@ -15,6 +21,19 @@ const api = axios.create({
     Accept: 'application/json',
   },
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error?.response?.status;
+    const url = error?.config?.url || '';
+    const isAuthProbe = url.includes('/auth/me') || url.includes('/auth/login');
+    if (status === 401 && !isAuthProbe && typeof onUnauthorized === 'function') {
+      onUnauthorized();
+    }
+    return Promise.reject(error);
+  }
+);
 
 /**
  * Extracts a human-readable message from standard backend ApiError envelopes.
