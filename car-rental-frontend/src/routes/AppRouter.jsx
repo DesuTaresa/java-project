@@ -4,7 +4,6 @@ import CustomerLayout from '../layouts/CustomerLayout';
 import StaffLayout from '../layouts/StaffLayout';
 import AdminLayout from '../layouts/AdminLayout';
 import ProtectedRoute from './ProtectedRoute';
-import PlaceholderPage from '../pages/PlaceholderPage';
 import LoginPage from '../pages/public/LoginPage';
 import RegisterPage from '../pages/public/RegisterPage';
 import HomePage from '../pages/public/HomePage';
@@ -21,6 +20,8 @@ import AdminReservationsPage from '../pages/admin/AdminReservationsPage';
 import AdminRentalsPage from '../pages/admin/AdminRentalsPage';
 import AdminCustomersPage from '../pages/admin/AdminCustomersPage';
 import AdminStaffPage from '../pages/admin/AdminStaffPage';
+import StaffRentalsPage from '../pages/staff/StaffRentalsPage';
+import StaffMaintenancePage from '../pages/staff/StaffMaintenancePage';
 
 export default function AppRouter() {
   return (
@@ -47,10 +48,10 @@ export default function AppRouter() {
       {/* Rental Staff portal */}
       <Route element={<ProtectedRoute allowedRoles={['STAFF', 'ADMIN']} />}>
         <Route path="/staff" element={<StaffLayout />}>
-          <Route index element={<PlaceholderPage title="Pending Reservations Queue" phase="Frontend Phase 6" />} />
-          <Route path="reservations" element={<PlaceholderPage title="All Reservations" phase="Frontend Phase 6" />} />
-          <Route path="rentals" element={<PlaceholderPage title="Pickup & Return Operations" phase="Frontend Phase 6" />} />
-          <Route path="maintenance" element={<PlaceholderPage title="Vehicle Maintenance Logs" phase="Frontend Phase 6" />} />
+          <Route index element={<AdminReservationsPage defaultStatus="PENDING" title="Pending Reservations Queue" />} />
+          <Route path="reservations" element={<AdminReservationsPage defaultStatus="ALL" title="All Reservations" />} />
+          <Route path="rentals" element={<StaffRentalsPage />} />
+          <Route path="maintenance" element={<StaffMaintenancePage />} />
         </Route>
       </Route>
 
