@@ -62,6 +62,12 @@ public class JdbcVehicleDao implements VehicleDao {
             WHERE id = ?
             """;
 
+    private static final String UPDATE_MILEAGE_AND_STATUS_SQL = """
+            UPDATE vehicles
+            SET current_mileage = ?, status = ?
+            WHERE id = ?
+            """;
+
     private static final String DELETE_SQL = "DELETE FROM vehicles WHERE id = ?";
 
     @Override
@@ -256,6 +262,16 @@ public class JdbcVehicleDao implements VehicleDao {
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new DataAccessException("Failed to update vehicle status", e);
+        }
+    }
+
+    @Override
+    public void updateMileageAndStatus(Connection conn, long id, int mileage, VehicleStatus status) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement(UPDATE_MILEAGE_AND_STATUS_SQL)) {
+            stmt.setInt(1, mileage);
+            stmt.setString(2, status.name());
+            stmt.setLong(3, id);
+            stmt.executeUpdate();
         }
     }
 

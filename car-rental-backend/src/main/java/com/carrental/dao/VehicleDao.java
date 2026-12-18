@@ -27,6 +27,8 @@ public interface VehicleDao {
 
     boolean updateStatus(long id, VehicleStatus status);
 
+    void updateMileageAndStatus(Connection conn, long id, int mileage, VehicleStatus status) throws SQLException;
+
     /**
      * Attempts hard delete. Returns true if deleted, false if row did not exist.
      * Throws ConflictException when reservation/maintenance history prevents deletion.
