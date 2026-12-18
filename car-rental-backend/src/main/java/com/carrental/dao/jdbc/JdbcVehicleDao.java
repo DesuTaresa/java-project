@@ -33,6 +33,15 @@ public class JdbcVehicleDao implements VehicleDao {
 
     private static final String SELECT_BY_ID_SQL = BASE_SELECT + " WHERE v.id = ?";
 
+    private static final String SELECT_BY_ID_FOR_UPDATE_SQL = """
+            SELECT v.id, v.category_id, v.make, v.model, v.year, v.license_plate, v.vin,
+                   v.transmission, v.fuel_type, v.seating_capacity, v.daily_rate,
+                   v.current_mileage, v.status, v.created_at, v.updated_at
+            FROM vehicles v
+            WHERE v.id = ?
+            FOR UPDATE
+            """;
+
     private static final String INSERT_SQL = """
             INSERT INTO vehicles (
                 category_id, make, model, year, license_plate, vin,
@@ -144,6 +153,35 @@ public class JdbcVehicleDao implements VehicleDao {
             }
         } catch (SQLException e) {
             throw new DataAccessException("Failed to fetch vehicle", e);
+        }
+    }
+
+    @Override
+    public Optional<Vehicle> findByIdForUpdate(Connection conn, long id) throws SQLException {
+        try (PreparedStatement stmt = conn.prepareStatement(SELECT_BY_ID_FOR_UPDATE_SQL)) {
+            stmt.setLong(1, id);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                Vehicle v = new Vehicle();
+                v.setId(rs.getLong("id"));
+                v.setCategoryId(rs.getLong("category_id"));
+                v.setMake(rs.getString("make"));
+                v.setModel(rs.getString("model"));
+                v.setYear(rs.getInt("year"));
+                v.setLicensePlate(rs.getString("license_plate"));
+                v.setVin(rs.getString("vin"));
+                v.setTransmission(Transmission.valueOf(rs.getString("transmission")));
+                v.setFuelType(FuelType.valueOf(rs.getString("fuel_type")));
+                v.setSeatingCapacity(rs.getInt("seating_capacity"));
+                v.setDailyRate(rs.getBigDecimal("daily_rate"));
+                v.setCurrentMileage(rs.getInt("current_mileage"));
+                v.setStatus(VehicleStatus.valueOf(rs.getString("status")));
+                v.setCreatedAt(JdbcUtil.toLocalDateTime(rs.getTimestamp("created_at")));
+                v.setUpdatedAt(JdbcUtil.toLocalDateTime(rs.getTimestamp("updated_at")));
+                return Optional.of(v);
+            }
         }
     }
 
