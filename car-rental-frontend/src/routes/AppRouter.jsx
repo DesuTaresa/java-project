@@ -7,15 +7,22 @@ import ProtectedRoute from './ProtectedRoute';
 import PlaceholderPage from '../pages/PlaceholderPage';
 import LoginPage from '../pages/public/LoginPage';
 import RegisterPage from '../pages/public/RegisterPage';
+import HomePage from '../pages/public/HomePage';
+import VehiclesPage from '../pages/public/VehiclesPage';
+import VehicleDetailPage from '../pages/public/VehicleDetailPage';
+import CustomerOverviewPage from '../pages/customer/CustomerOverviewPage';
+import CustomerReservationsPage from '../pages/customer/CustomerReservationsPage';
+import CustomerRentalsPage from '../pages/customer/CustomerRentalsPage';
+import CustomerProfilePage from '../pages/customer/CustomerProfilePage';
 
 export default function AppRouter() {
   return (
     <Routes>
       {/* Public routes */}
       <Route element={<PublicLayout />}>
-        <Route path="/" element={<div className="max-w-7xl mx-auto px-4 sm:px-6 py-10"><PlaceholderPage title="Home Page" phase="Frontend Phase 4" /></div>} />
-        <Route path="/vehicles" element={<div className="max-w-7xl mx-auto px-4 sm:px-6 py-10"><PlaceholderPage title="Fleet Catalog & Filters" phase="Frontend Phase 4" /></div>} />
-        <Route path="/vehicles/:id" element={<div className="max-w-7xl mx-auto px-4 sm:px-6 py-10"><PlaceholderPage title="Vehicle Details & Reservation" phase="Frontend Phase 4" /></div>} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/vehicles" element={<VehiclesPage />} />
+        <Route path="/vehicles/:id" element={<VehicleDetailPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
@@ -23,10 +30,10 @@ export default function AppRouter() {
       {/* Customer portal */}
       <Route element={<ProtectedRoute allowedRoles={['CUSTOMER']} />}>
         <Route path="/customer" element={<CustomerLayout />}>
-          <Route index element={<PlaceholderPage title="Customer Overview" phase="Frontend Phase 4" />} />
-          <Route path="reservations" element={<PlaceholderPage title="My Reservations" phase="Frontend Phase 4" />} />
-          <Route path="rentals" element={<PlaceholderPage title="Rental History" phase="Frontend Phase 4" />} />
-          <Route path="profile" element={<PlaceholderPage title="My Profile" phase="Frontend Phase 4" />} />
+          <Route index element={<CustomerOverviewPage />} />
+          <Route path="reservations" element={<CustomerReservationsPage />} />
+          <Route path="rentals" element={<CustomerRentalsPage />} />
+          <Route path="profile" element={<CustomerProfilePage />} />
         </Route>
       </Route>
 
