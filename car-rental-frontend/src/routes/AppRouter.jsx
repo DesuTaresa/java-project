@@ -14,6 +14,13 @@ import CustomerOverviewPage from '../pages/customer/CustomerOverviewPage';
 import CustomerReservationsPage from '../pages/customer/CustomerReservationsPage';
 import CustomerRentalsPage from '../pages/customer/CustomerRentalsPage';
 import CustomerProfilePage from '../pages/customer/CustomerProfilePage';
+import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
+import AdminVehiclesPage from '../pages/admin/AdminVehiclesPage';
+import AdminCategoriesPage from '../pages/admin/AdminCategoriesPage';
+import AdminReservationsPage from '../pages/admin/AdminReservationsPage';
+import AdminRentalsPage from '../pages/admin/AdminRentalsPage';
+import AdminCustomersPage from '../pages/admin/AdminCustomersPage';
+import AdminStaffPage from '../pages/admin/AdminStaffPage';
 
 export default function AppRouter() {
   return (
@@ -50,13 +57,13 @@ export default function AppRouter() {
       {/* Admin console */}
       <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<PlaceholderPage title="Admin Dashboard KPIs" phase="Frontend Phase 5" />} />
-          <Route path="vehicles" element={<PlaceholderPage title="Fleet Vehicle Management" phase="Frontend Phase 5" />} />
-          <Route path="categories" element={<PlaceholderPage title="Category Management" phase="Frontend Phase 5" />} />
-          <Route path="reservations" element={<PlaceholderPage title="Reservation Monitoring" phase="Frontend Phase 5" />} />
-          <Route path="rentals" element={<PlaceholderPage title="Rental Records" phase="Frontend Phase 5" />} />
-          <Route path="customers" element={<PlaceholderPage title="Customer Accounts" phase="Frontend Phase 5" />} />
-          <Route path="staff" element={<PlaceholderPage title="Rental Staff Management" phase="Frontend Phase 5" />} />
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="vehicles" element={<AdminVehiclesPage />} />
+          <Route path="categories" element={<AdminCategoriesPage />} />
+          <Route path="reservations" element={<AdminReservationsPage />} />
+          <Route path="rentals" element={<AdminRentalsPage />} />
+          <Route path="customers" element={<AdminCustomersPage />} />
+          <Route path="staff" element={<AdminStaffPage />} />
         </Route>
       </Route>
 
